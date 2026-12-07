@@ -309,12 +309,50 @@ I needed a plugin that could:
 
 `UnrealCV` meets all four. It runs a TCP server (default port 9000) inside the Unreal process, and Python connects as a client:
 
-```
-Python Gym  ---(action)-->  UnrealCV TCP  -->  Drone pawn moves
-Python Gym  <---(obs)-----  UnrealCV TCP  <--  Camera captures frame
+#### 5. System Design
+
+![](assets/tello_project_uml_clean.svg)
+
+![](assets/tello_rl_modular_architecture%20(1).svg)
+
+##### 5.1 project structure
+```js
+tello_project/
+│
+├── policy/                  ← Policy (top of diagram)
+│   ├── network              custom network parts, e.g. image processing (if needed)
+│   └── checkpoints/         saved trained models
+│
+├── env_manager/             ← your Env Manager
+│   └── factory              reads config → builds drone + env + wrappers for the chosen stage
+│
+├── environments/            ← Environment layer
+│   ├── common/              shared by all stages
+│   │   ├── base_env         TelloEnv: reset, step, observation, done
+│   │   ├── planner          route as waypoints
+│   │   ├── map_loader       reads the restaurant map
+│   │   └── wrappers         action scaling, time limit, randomisation…
+│   ├── pretraining/         only what's different: simple goals, simple reward
+│   ├── training/            only what's different: full reward, random table pairs
+│   └── deploy/              only what's different: safety checks, mission manager
+│
+├── drone/                   ← Drone layer
+│   ├── interface            TelloInterface (abstract)
+│   ├── sim_tello            UnrealCV → BP_Drone
+│   ├── real_tello           djitellopy
+│   └── localization         position from tags (used by both)
+│
+├── config/                  settings per stage (backend, reward weights, step time…)
+├── data/                    restaurant map, tag list (IDs, positions, directions)
+│
+└── scripts/                 entry points you run
+├── pretrain             env_manager("pretraining") + policy → train
+├── train                env_manager("training") + policy → train
+└── deploy               env_manager("deploy") + trained policy → fly
+
 ```
 
-### 5. First Test: One Environment
+### 6. First Test: One Environment
 
 #### 5.1 Environment Choice
 
