@@ -6,6 +6,7 @@ unreal/SimEnvironment/Saved/
 unreal/SimEnvironment/DerivedDataCache/
 unreal/SimEnvironment/Content/
 unreal/SimEnvironment/Build/
+assets/3D_models
 
 *.VC.db
 *.opensdf
